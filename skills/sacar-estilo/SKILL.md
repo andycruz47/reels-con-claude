@@ -23,9 +23,8 @@ le dice que se puede hacer uno propio con el mismo estilo de dibujo.
 
 ## Paso 0 · Lo que necesitas en la computadora
 
-FFmpeg, yt-dlp, Python con faster-whisper. **Si falta alguno, sigue la guía `INSTALAR.md` del repositorio de estas skills**, que dice cómo comprobarlos,
-instalarlos y probarlos. El script
-`transcribir.py` está junto a esta skill.
+FFmpeg, yt-dlp, Python con faster-whisper. **Si falta alguno, sigue la guía `INSTALAR.md` del repositorio de estas
+skills**, que dice cómo comprobarlos, instalarlos y probarlos. El script `transcribir.py` está junto a esta skill.
 
 ## Paso 1 · Comprobar que son del mismo estilo
 
@@ -66,10 +65,10 @@ Para cada video (`R` = la ruta del video, `M` = su carpeta en `medidas/`).
 **3a · La hoja de fotogramas**, un fotograma por segundo en una cuadrícula, y ábrela
 
 ```bash
-ffmpeg -i R -vf "fps=1,scale=270:-1,tile=6x6" -frames:v 1 M/hoja.jpg
+ffmpeg -i R -vf "fps=1,scale=270:-1,tile=6x<filas>" -frames:v 1 M/hoja.jpg
 ```
 
-Si el video dura más de 36 s, sube el `tile` o haz dos hojas.
+`<filas>` son los segundos del video divididos entre 6, redondeando hacia arriba (39 s → `6x7`; 65 s → `6x11`).
 
 **3b · Los cortes**, para saber cuánto dura cada escena
 
@@ -80,7 +79,8 @@ ffmpeg -i R -vf "select='gt(scene,0.3)',showinfo" -f null - 2>&1 | grep pts_time
 De ahí sacas los segundos de cada corte. Calcula la duración de cada escena, la mediana, la más corta y la más larga.
 ⚠️ **Si salen menos de tres cortes en un video de más de 20 s, no te lo creas.** Muchos estilos cambian de escena con
 un fundido o un movimiento de cámara, y este filtro solo ve los cortes secos. Haz una hoja a 2 fotogramas por segundo
-(`fps=2`) y marca a ojo dónde cambia el escenario o el plano.
+(`fps=2`, con 10 columnas y tantas filas como segundos × 2 ÷ 10, hacia arriba, y `scale=150:-1` para que no pese) y
+marca a ojo dónde cambia el escenario o el plano.
 Guarda un fotograma de cada escena (`ffmpeg -ss <t> -i R -frames:v 1 M/escena-NN.jpg`) y ábrelos.
 
 **3c · La transcripción**, con el segundo de cada palabra
@@ -89,8 +89,8 @@ Guarda un fotograma de cada escena (`ffmpeg -ss <t> -i R -frames:v 1 M/escena-NN
 python <carpeta de esta skill>/transcribir.py R --idioma <en, es...> > M/transcripcion.json
 ```
 
-(Con `--modelo large-v3` sale mejor pero tarda más sin tarjeta gráfica.) De ahí sacas cuántas palabras por segundo habla la voz,
-cómo empieza (los primeros 3 segundos), dónde está el giro y cómo termina.
+(Con `--modelo large-v3` sale mejor pero tarda más sin tarjeta gráfica.) De ahí sacas cuántas palabras por segundo
+habla la voz, cómo empieza (los primeros 3 segundos), dónde está el giro y cómo termina.
 
 **3d · Los colores**
 
@@ -112,8 +112,7 @@ Compara el volumen de los tramos con voz (según la transcripción) con los tram
 huecos** (pasa mucho en este tipo de reels), mide en los pocos huecos de más de 0,25 s entre palabras y en la cola, el
 trozo después de la última palabra· si ahí hay sonido muy por encima del silencio (−60 dB), es la música. Para saber si
 es música y no ruido, mira el espectro de la cola· picos claros en notas concretas son música. Apunta cuántos dB va por
-debajo de la voz y qué se oye (grave, agudo, campanitas). La diferencia es cuánto va la
-música por debajo de la voz. Apunta también el volumen total (`Integrated`).
+debajo de la voz, qué se oye (grave, agudo, campanitas) y el volumen total (`Integrated`).
 
 ## Paso 4 · Lo que solo se ve mirando
 

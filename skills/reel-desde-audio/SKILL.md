@@ -6,7 +6,7 @@ description: Convierte un audio del usuario (su voz contando algo, sin cámara) 
 # Un reel a partir de un audio
 
 El usuario graba su voz contando una historia. Tú haces el reel entero con el estilo que te diga, en seis pasos, y
-solo le pides su visto bueno en dos momentos· el plan de escenas y el reel terminado.
+solo le pides su visto bueno en tres momentos· el plan de escenas, la hoja del personaje y el reel terminado.
 
 **Antes de empezar, lee entera la skill del estilo** (`.claude/skills/estilo-<nombre>/SKILL.md`) y abre sus fotogramas
 de `ejemplos/`. Si no hay ninguna skill de estilo, dile que primero use `sacar-estilo` con unos reels que le gusten.
@@ -17,15 +17,14 @@ Si hay varias y no dijo cuál, pregúntale.
 - **El estilo manda.** Cada decisión (cuánto dura una escena, dónde va el subtítulo, cómo se mueve la cámara) sale de la
   skill del estilo. Si la skill no dice algo, eliges lo más parecido a los ejemplos y lo apuntas para contárselo.
 - **Lo que dice el audio es la historia.** No añades datos, frases ni escenas que el audio no cuenta.
-- **Revisas el video terminado, no el plan.** Que el código no dé errores no quiere decir que el video se vea bien.
 - **Cuando algo no sale igual, lo corriges en la skill del estilo**, no solo en este reel. Así el siguiente sale bien.
 - Habla en el idioma del usuario.
 
 ## Paso 0 · Lo que necesitas en la computadora
 
-FFmpeg, yt-dlp, Python con faster-whisper y HyperFrames. **Si falta alguno, sigue la guía `INSTALAR.md` del repositorio de estas skills**, que dice cómo comprobarlos,
-instalarlos y probarlos. El script
-`transcribir.py` está junto a esta skill.
+FFmpeg, yt-dlp, Python con faster-whisper y HyperFrames. **Si falta alguno, sigue la guía `INSTALAR.md` del
+repositorio de estas skills**, que dice cómo comprobarlos, instalarlos y probarlos. Los scripts `transcribir.py` y
+`limpiar.py` están junto a esta skill.
 
 Para las imágenes, un generador de imágenes· si tienes el navegador conectado (Claude in Chrome) y el usuario tiene
 ChatGPT abierto, las pides tú ahí; si no, le das a él los textos para pedirlas y esperas a que las guarde.
@@ -47,20 +46,55 @@ python <carpeta de esta skill>/transcribir.py audio/original.wav --idioma <idiom
 ```
 
 Léelo entero y compáralo con lo que el usuario quería decir. Si hay palabras que se oyen mal o datos que suenan raros,
-pregúntale antes de seguir.
+pregúntale antes de seguir. **Esas correcciones no tocan el audio**· apúntalas (por ejemplo *"el piso eslava"* →
+*"el piso es lava"*) y se aplican en los subtítulos del paso 5.
+
+Luego revísalo·
+
+```bash
+python <carpeta de esta skill>/limpiar.py audio/original.json audio/original.wav --revisar
+```
+
+Lista las frases numeradas y marca con ⚠ las sospechosas· las que **caen en un silencio** (el transcriptor a veces
+inventa una frase donde no hay voz), las que tienen **palabras de duración 0** (le robaron los tiempos a otra) y las que
+**empiezan igual que la anterior** (posible toma repetida). Una frase inventada suele dejar sin tiempos a la frase real
+que viene detrás· si la quitas, esa también se pierde. Para no perderla, conserva su tramo por el audio con `--extra`
+(del final del silencio al inicio de la palabra siguiente).
+
+**Antes de decidir qué se quita, pasa también el original por trozos** (`limpiar.py - audio/original.wav --trozos`).
+La transcripción entera junta dos tomas en una sola frase (*"Uno de ellos perdió el anillo en el… / Y uno de ellos
+perdió su anillo en el mar"* salía como una), y así no se ve que la primera quedó a medias. Por trozos se ve cada toma,
+y se elige la última completa; si cae dentro de otra frase, se quita esa frase y se conserva la toma con `--extra`.
 
 ## Paso 2 · Cortar silencios y tomas repetidas
 
-- **Tomas repetidas**· si una frase se dijo dos o tres veces seguidas (o empezó y se cortó), **se queda la última**
-  completa. Se reconocen comparando las frases seguidas de la transcripción.
-- **Silencios**· los que pasan de 0,17 s se recortan dejando 0,10 s, para que no suene a robot. **El final del audio es
-  donde más se aprieta**, porque es donde más se nota un silencio.
-- Nunca se corta dentro de una palabra· cada corte cae en un tramo sin voz (por debajo de −35 dB) y deja un margen de
-  unos 0,1 s.
+- **Tomas repetidas**· si una frase se dijo dos o tres veces (o empezó y se cortó), **se queda la última** completa.
+  No siempre van seguidas ni son idénticas· *"Cada una en una isla"* puede ser el arranque fallido de *"Dejaron cada
+  una en una isla de un videojuego"* que viene 4 s después, y un bloque de tres frases puede repetirse entero.
+- **Silencios**· dentro de una frase se aprietan a unos 0,12 s, y **al final de cada frase queda un respiro corto**, 0,12 s
+  más (`--respiro`; 0 lo quita). Sin respiro suena atropellado; con 0,3 s, lento. Ahí caen los cambios de escena.
+  Si el usuario quiere más aire en un punto concreto, `--pausa <segundo del original>=<duración>`.
+- **Cada corte acaba donde la voz se apaga de verdad**· el script lleva los bordes a silencios de al menos 0,15 s a
+  −45 dB. Los huecos más cortos son el cierre de una consonante dentro de la palabra, y cortar ahí se come el final
+  (*"muy rápi-"*, *"de bloque en bloq-"*).
+- Nunca se corta dentro de una palabra.
 
-Arma `audio/limpio.wav` con ffmpeg (`atrim` y `concat`, con fundidos de 20 ms en cada corte para que no haga clic).
-**Vuelve a transcribir el limpio** (`audio/limpio.json`) y compruébalo· tiene que decir lo mismo que el original sin repetir nada, y no puede
-faltar ninguna frase.
+El script hace el corte, con fundidos de 20 ms en cada tramo para que no haga clic·
+
+```bash
+python <carpeta de esta skill>/limpiar.py audio/original.json audio/original.wav --quitar 3,10,13 --extra 87.0-87.6 --salida audio/limpio.wav
+```
+
+`--quitar` son los números de frase que salen (los de `--revisar`) y `--cortar` quita un tramo suelto dentro de una
+frase (un arranque fallido). **Vuelve a transcribir el limpio** (`audio/limpio.json`) y compruébalo· tiene que decir
+lo mismo que el original, y no puede faltar ninguna frase. **Y luego pásalo por trozos**·
+
+```bash
+python <carpeta de esta skill>/limpiar.py - audio/limpio.wav --trozos
+```
+
+Transcrito entero, el modelo **esconde las tomas repetidas** (*"Dejaron a Claude… Dejaron a Claude solo"* sale una
+sola vez); por trozos aparecen. Si un trozo repite el arranque del siguiente, córtalo con `--cortar` y repite.
 
 ## Paso 3 · Dividir la historia en escenas
 
@@ -74,7 +108,9 @@ cambia cuando cambia la idea, no a mitad de una frase. Escribe `plan.md`
 - *Qué entra y cuándo*· los objetos o textos que aparecen en el segundo exacto en que se nombran.
 - Reutiliza escenarios. Menos escenarios distintos es más fácil de mantener igual y se parece más a la referencia.
 
-🛑 **Enséñale el plan al usuario y espera su visto bueno.** Es el momento barato de cambiar algo.
+🛑 **Enséñale el plan al usuario y espera su visto bueno.** Es el momento barato de cambiar algo. Dile también cuánto
+va a tardar· las imágenes son lo lento, **algo más de un minuto por escena** (un reel de un minuto con 18 escenas son
+unos 25 minutos solo en imágenes).
 
 ## Paso 4 · Hacer las imágenes
 
@@ -98,18 +134,31 @@ cambia cuando cambia la idea, no a mitad de una frase. Escribe `plan.md`
 npx hyperframes init reel --audio audio/limpio.wav --resolution portrait --skip-transcribe --non-interactive
 ```
 
-Esto crea el proyecto con el audio e instala las skills de HyperFrames. **Léelas antes de escribir la composición.**
+Esto crea el proyecto y copia el audio, pero **no lo pone en la composición**· el `<audio>` de la voz lo añades tú en
+`index.html`. Si al terminar dice *"Restart your AI agent"*, no hace falta· las skills de HyperFrames ya se instalaron
+con el `INSTALAR.md`. **Léelas antes de escribir la composición** (la skill `hyperframes`).
 Los tiempos de cada palabra salen de `audio/limpio.json`, la transcripción del paso 2. Luego, en `reel/`
 
 - Cada escena es su imagen ocupando la pantalla, con el movimiento de cámara del estilo (acercamiento lento, paneo,
-  giro), de su segundo de inicio a su segundo de fin según el plan.
-- Los objetos y textos que entran lo hacen **en el segundo en que se nombran**, sacado de la transcripción.
+  giro), de su segundo de inicio a su segundo de fin según el plan. **El cambio de escena cae en un silencio real**
+  (medido con `silencedetect` sobre el audio limpio, no con los tiempos de la transcripción, que se desfasan), y si
+  lleva fundido, el fundido entero (unos 0,18 s) cabe en ese silencio· si empieza mientras aún se habla, la escena
+  siguiente aparece sobre la frase anterior. Donde no cabe, corte seco. El subtítulo se va cuando empieza el fundido.
+- Los objetos y textos que entran lo hacen en el segundo del plan, sacado de la transcripción.
 - Las transiciones son las del estilo.
 - **Subtítulos** sincronizados palabra por palabra, con el tamaño, la altura, las palabras a la vez, el color y la letra
-  de la skill. Al agrupar de a dos palabras· **nunca juntes palabras de dos frases o de dos escenas** (corta en cada
-  coma, punto o cambio de escena), **nunca termines un grupo en una palabra corta** (*y, que, en, la, de, a…*), que pasa
-  al grupo siguiente, y deja solas las palabras largas.
-- Lo que entra encima de la escena (un número, un texto) **no tapa la cara del personaje**· ponlo arriba de su cabeza.
+  de la skill, y con las correcciones del paso 1. Para agruparlos, en este orden·
+  1. **Pega cada palabra corta a la que viene detrás** (*y, que, en, la, de, a, el, un, una, con, se, su, lo…*), así
+     ninguna queda sola ni al final de un grupo.
+  2. **Junta dos de esas unidades** si suman 3 palabras o menos, no hay coma ni punto entre ellas y ninguna palabra es
+     larga (más de 8 letras); las largas van solas.
+  3. **Nunca juntes palabras de dos frases o de dos escenas**.
+  4. **Lee los grupos seguidos en voz alta** antes de renderizar· si uno parte una expresión (*"el piso | es lava"*),
+     muévelo a mano.
+- Lo que entra encima de la escena (un número, un texto) **no tapa la cara del personaje**· su altura se decide
+  **escena por escena** mirando la imagen, no una altura fija para todo el reel. Y lo mismo el subtítulo· en la escena
+  donde la cara cae a la altura del subtítulo (un personaje tumbado, un primer plano bajo), súbelo por encima de ella.
+  Un número que entra con una escena se quita antes de que empiece la siguiente.
 - **Efectos de sonido, pegados a lo que pasa en pantalla**, nunca todos al final· un *whoosh* en cada cambio de escena
   (que arranque 0,1 s antes del corte), un *pop* cuando entra un objeto o un número, *tics* si un número sube, y un
   brillo o un golpe en el remate. Salen gratis y sin cuenta de la biblioteca que trae HyperFrames (21 efectos de
@@ -128,12 +177,14 @@ Los tiempos de cada palabra salen de `audio/limpio.json`, la transcripción del 
 
 ```bash
 npx hyperframes check
-npx hyperframes render -o reel/render.mp4
+npx hyperframes render -o reel/render.mp4 --workers 2
 ```
 
-## Paso 6 · Revisar el video terminado
+`--workers 2` es para equipos de 16 GB o menos· sin él abre muchos navegadores a la vez y el render se puede caer por
+falta de memoria. Antes de renderizar, cierra lo pesado (Docker, editores de video, muchas pestañas). Un reel de un
+minuto tarda unos 2 minutos.
 
-Sobre `reel/render.mp4`, no sobre el plan.
+## Paso 6 · Revisar el video terminado
 
 ```bash
 ffmpeg -i reel/render.mp4 -vf "blackdetect=d=0.1:pix_th=0.05" -an -f null - 2>&1 | grep black_start
@@ -148,8 +199,8 @@ ffmpeg -i reel/render.mp4 -vf "fps=1,scale=270:-1,tile=6x6" -frames:v 1 reel/hoj
 - **El volumen final** cerca de −14 LUFS (el que usan Instagram y YouTube). El render de HyperFrames sale más bajo (unos
   −20); se sube con `ffmpeg -i reel/render.mp4 -af loudnorm=I=-14:TP=-1:LRA=11 -c:v copy -c:a aac -b:a 192k reel/final.mp4`
   y lo que se entrega es `final.mp4`.
-- **Abre la hoja** y compárala con los ejemplos del estilo. Mira que los subtítulos no tapen la cara del personaje y que
-  el personaje sea el mismo en todas las escenas.
+- **Abre la hoja y mírala aunque lo de arriba salga limpio**· es lo único que ve un texto encima de una cara, un
+  tachado desplazado o un personaje que cambió. Compárala con los ejemplos del estilo.
 - **Ponlo al lado de una referencia**, en una sola imagen o video, para que el usuario lo compare
 
 ```bash

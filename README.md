@@ -39,7 +39,7 @@ Si prefieres hacerlo a mano, copia las dos carpetas de `skills/` en `.claude/ski
 1. Busca 2 o 3 reels **del mismo estilo** que te gusten y dile *"saca el estilo de estos reels"* con sus links.
 2. Revisa la skill que escribe. Lo que no te convenza lo cambias ahí.
 3. Graba un audio contando algo y dile *"haz un reel con este audio y el estilo X"*.
-4. Aprueba el plan de escenas, y al final mira el reel al lado de la referencia.
+4. Aprueba el plan de escenas y la hoja del personaje, y al final mira el reel al lado de la referencia.
 5. Si algo no cuadra, díselo. Lo corrige en la skill del estilo y el siguiente ya sale mejor.
 
 El estilo es lo que copias, no el contenido. Los personajes, la marca y la música de otro creador no se copian.

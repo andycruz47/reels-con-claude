@@ -3,8 +3,8 @@
 **Esta guía es para Claude Code**, no para que la siga una persona. El usuario solo te dice *"lee INSTALAR.md y
 prepárame el equipo"* y tú haces el resto.
 
-Las skills `sacar-estilo` y `reel-desde-audio` necesitan unos programas gratis que casi nadie tiene instalados. Tú los compruebas, instalas los
-que falten y pruebas que funcionan. **El usuario no tiene que saber qué es cada uno**· tú se lo explicas en una frase
+Las skills `sacar-estilo` y `reel-desde-audio` necesitan unos programas gratis que casi nadie tiene instalados. Tú
+los compruebas, instalas los que falten y pruebas que funcionan. **El usuario no tiene que saber qué es cada uno**· tú se lo explicas en una frase
 cuando haga falta.
 
 Si las skills todavía no están en su carpeta, cópialas primero· las dos carpetas de `skills/` de este repositorio van a
@@ -56,18 +56,23 @@ del equipo a él.
 brew install node python ffmpeg yt-dlp
 ```
 
-⚠️ **Después de instalar, la terminal no ve los programas nuevos** hasta que se abre otra. En Windows prueba primero
-con una terminal nueva; si sigue sin verlos, pídele al usuario que cierre Claude Code y lo vuelva a abrir en la misma
-carpeta, y que te diga *"sigue con INSTALAR.md"*.
+⚠️ **Después de instalar, la terminal no ve los programas nuevos** hasta que se abre otra. Prueba con una terminal
+nueva; si sigue sin verlos, sigue igual con lo de abajo y deja el reinicio para el final.
 
 **Luego el transcriptor y HyperFrames**
 
 ```bash
 python -m pip install --upgrade faster-whisper yt-dlp
 npx -y hyperframes browser ensure
+npx -y hyperframes skills
 ```
 
-(En Mac, `python3` en vez de `python`.) El segundo descarga el navegador con el que HyperFrames renderiza.
+(En Mac, `python3` en vez de `python`.) El segundo descarga el navegador con el que HyperFrames renderiza. El tercero
+instala las skills de HyperFrames, que `reel-desde-audio` lee antes de animar.
+
+**Ahora, una sola vez, pídele al usuario que cierre Claude Code y lo vuelva a abrir en la misma carpeta** y que te diga
+*"sigue con INSTALAR.md"*. Así carga las skills de HyperFrames y la terminal ve los programas nuevos, y no hay que
+reiniciar a mitad del primer reel.
 
 ## Paso 3 · Probar que funciona
 
@@ -78,7 +83,8 @@ Haz una prueba corta de punta a punta, en una carpeta temporal
    `~/.claude/skills/` si se instalaron para todas las carpetas). Tiene que devolver
    un JSON (vacío de palabras, porque es un pitido). La primera vez descarga el modelo, así que tarda un poco más.
 3. **HyperFrames**· `npx -y hyperframes doctor`. Tienen que salir bien FFmpeg y Chrome. Lo que diga *optional* no hace
-   falta.
+   falta, y por eso es normal que termine con *"Some checks failed"*· si los que fallan son solo opcionales (voz local,
+   música local, whisper.cpp), está listo.
 
 Si algo falla, lee el error, arréglalo y vuelve a probar. No le digas que está listo hasta que las tres pasen.
 
