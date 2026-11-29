@@ -23,7 +23,7 @@ le dice que se puede hacer uno propio con el mismo estilo de dibujo.
 
 ## Paso 0 · Lo que necesitas en la computadora
 
-FFmpeg, yt-dlp, Python con faster-whisper. **Si falta alguno, sigue la guía `INSTALAR.md` del repositorio de estas
+FFmpeg, yt-dlp, Python con faster-whisper y demucs (el que separa la voz de la música). **Si falta alguno, sigue la guía `INSTALAR.md` del repositorio de estas
 skills**, que dice cómo comprobarlos, instalarlos y probarlos. El script `transcribir.py` está junto a esta skill.
 
 ## Paso 1 · Comprobar que son del mismo estilo
@@ -102,17 +102,33 @@ ffmpeg -i R -vf "fps=1,scale=160:-1,palettegen=max_colors=8" -frames:v 1 M/palet
 color de transparencia, no está en el video. Los colores del personaje se miden mejor con el cuentagotas sobre un
 fotograma (el color de un píxel de su ropa, su cara, su pelo).
 
-**3e · El volumen de la voz y de la música**
+**3e · El sonido· música y efectos**, que es la mitad del estilo aunque no se vea
 
 ```bash
-ffmpeg -i R -af ebur128=framelog=verbose -f null - 2>&1 | grep "M:"
+python <carpeta de esta skill>/sonido.py R M/transcripcion.json --salida M/sonido
 ```
 
-Compara el volumen de los tramos con voz (según la transcripción) con los tramos sin voz. **Si la voz casi no deja
-huecos** (pasa mucho en este tipo de reels), mide en los pocos huecos de más de 0,25 s entre palabras y en la cola, el
-trozo después de la última palabra· si ahí hay sonido muy por encima del silencio (−60 dB), es la música. Para saber si
-es música y no ruido, mira el espectro de la cola· picos claros en notas concretas son música. Apunta cuántos dB va por
-debajo de la voz, qué se oye (grave, agudo, campanitas) y el volumen total (`Integrated`).
+Separa la voz de lo demás y mide·
+
+- **A cuántos dB va la música por debajo de la voz.** ⚠️ No lo midas en los huecos entre palabras ni en la cola· en un
+  reel que casi no deja huecos sale mal (salió 7 a 10 dB donde eran 19 a 24). Con la voz separada sale bien.
+- **Cada efecto**, con su segundo, lo que dura, la banda y **la palabra que se dice cuando suena**. Abre `espectro.png`·
+  notas cortas en horizontal son la melodía, rayas verticales son golpes, bloques anchos arriba son ruidos largos
+  (una alarma, un chisporroteo).
+
+Con eso, apunta en la skill·
+
+1. **La música**· qué instrumentos (mira el espectro y escucha la cola), el tempo y si suena seguida o se corta en algún
+   momento.
+2. **Cada cuánto hay un efecto** y **de qué tipo son**· si suena **lo que dice la historia** (una alarma cuando dice
+   *alarma*, un golpe cuando *patea la puerta*, risas cuando *se ríen*) o son **adornos genéricos** (un barrido en cada
+   corte, un pop en cada texto). Haz la lista de los literales con su palabra, que es lo que se copia.
+3. **Cuándo entran**· mide el desfase entre el efecto y su palabra. Los golpes suelen caer sobre la palabra y los
+   sonidos largos empezar medio segundo antes.
+4. **Si arranca y termina con un golpe** (lo dice al final del informe).
+
+Si demucs no está instalado y no se puede instalar, mide en los huecos como antes y escribe en *Lo que no se pudo medir*
+que el volumen de la música es aproximado.
 
 ## Paso 4 · Lo que solo se ve mirando
 
@@ -167,7 +183,12 @@ Tamaño, altura, palabras a la vez, mayúsculas, color, borde, letra más pareci
 ## Cómo se cuenta
 Gancho, giro, cierre.
 ## Sonido
-Música <tipo>, <x> dB por debajo de la voz. Volumen final <LUFS>. Efectos· ...
+Música <tipo, instrumentos, tempo>, <x> dB por debajo de la voz, seguida o con cortes. Volumen final <LUFS>.
+Efectos· uno cada <x> s. Literales de la historia o adornos. Cuándo entran respecto a su palabra. Golpe al empezar y al
+terminar, sí o no.
+| Lo que dice | Lo que suena | Cuánto dura |
+|---|---|---|
+| (los efectos literales que mediste, con su palabra) | | |
 
 ## Cómo se hacen las imágenes
 El texto que se le pide a un generador de imágenes para que salga este estilo, y una hoja de personaje de ejemplo.

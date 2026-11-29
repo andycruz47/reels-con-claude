@@ -17,9 +17,9 @@ no sale igual, se corrige en la skill, así el siguiente reel sale mejor.
 
 - **Claude Code**, con el plan Pro como mínimo.
 - **ChatGPT**, con la versión gratis basta, para las imágenes.
-- Unos 2 GB libres en tu computadora, con Windows o Mac.
+- Unos 3 GB libres en tu computadora, con Windows o Mac.
 
-Lo demás (HyperFrames para animar, FFmpeg, yt-dlp para descargar y el transcriptor) es gratis y no tienes que
+Lo demás (HyperFrames para animar, FFmpeg, yt-dlp para descargar, el transcriptor y el separador de voz) es gratis y no tienes que
 instalarlo tú. Claude lee `INSTALAR.md`, revisa qué te falta y lo instala, pidiéndote permiso antes.
 
 ## Cómo se instala

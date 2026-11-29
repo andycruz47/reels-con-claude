@@ -32,6 +32,7 @@ Mira si es Windows o Mac. Luego comprueba cada programa
 | FFmpeg | Corta, une y mide el video y el audio | `ffmpeg -version` |
 | yt-dlp | Descarga los reels de Instagram y YouTube | `yt-dlp --version` |
 | faster-whisper | Pasa el audio a texto con el segundo de cada palabra | `python -c "import faster_whisper"` |
+| demucs | Separa la voz de la música y los efectos, para medir el sonido de los reels | `python -c "import demucs"` |
 | HyperFrames | Anima y renderiza el reel | `npx -y hyperframes --version` |
 
 Dile al usuario qué tiene y qué falta, en una lista.
@@ -63,11 +64,12 @@ nueva; si sigue sin verlos, sigue igual con lo de abajo y deja el reinicio para 
 
 ```bash
 python -m pip install --upgrade faster-whisper yt-dlp
+python -m pip install demucs
 npx -y hyperframes browser ensure
 npx -y hyperframes skills
 ```
 
-(En Mac, `python3` en vez de `python`.) El segundo descarga el navegador con el que HyperFrames renderiza. El tercero
+(En Mac, `python3` en vez de `python`.) El segundo instala el separador de voz. El tercero descarga el navegador con el que HyperFrames renderiza. El cuarto
 instala las skills de HyperFrames, que `reel-desde-audio` lee antes de animar.
 
 **Ahora, una sola vez, pídele al usuario que cierre Claude Code y lo vuelva a abrir en la misma carpeta** y que te diga
@@ -95,5 +97,6 @@ el estilo de estos reels"*. Borra la carpeta temporal de la prueba.
 
 ## Lo que ocupa
 
-Unos 2 GB en total (el navegador de HyperFrames y el modelo del transcriptor son lo más pesado). Si el usuario tiene
+Unos 3 GB en total (el navegador de HyperFrames, el modelo del transcriptor y el separador de voz, que trae PyTorch,
+son lo más pesado). Si el usuario tiene
 poco espacio, díselo antes de instalar.

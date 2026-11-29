@@ -101,11 +101,15 @@ sola vez); por trozos aparecen. Si un trozo repite el arranque del siguiente, c�
 Con la transcripción del limpio, parte la historia en escenas del largo que dice el estilo (su *Ritmo*). Una escena
 cambia cuando cambia la idea, no a mitad de una frase. Escribe `plan.md`
 
-| # | Desde · hasta | Lo que dice | Lo que se ve | Cámara | Qué entra y cuándo |
-|---|---|---|---|---|---|
+| # | Desde · hasta | Lo que dice | Lo que se ve | Cámara | Qué entra y cuándo | Qué suena |
+|---|---|---|---|---|---|---|
 
 - *Lo que se ve*· el personaje, el escenario y la acción, con el estilo de la skill.
 - *Qué entra y cuándo*· los objetos o textos que aparecen en el segundo exacto en que se nombran.
+- *Qué suena*· **el sonido de lo que cuenta la historia** en esa escena, con la palabra donde cae (*"el mar" → olas*,
+  *"se cae el anillo" → tintineo de metal y chapoteo*, *"se rieron" → risas*). Si la skill del estilo dice que sus
+  efectos son literales, cada acción o cosa que se nombra y se puede oír lleva el suyo, al ritmo que diga la skill (uno
+  cada 1 o 2 segundos, por ejemplo). Los adornos genéricos (barridos, pops) van aparte y no cuentan.
 - Reutiliza escenarios. Menos escenarios distintos es más fácil de mantener igual y se parece más a la referencia.
 
 🛑 **Enséñale el plan al usuario y espera su visto bueno.** Es el momento barato de cambiar algo. Dile también cuánto
@@ -144,7 +148,10 @@ Los tiempos de cada palabra salen de `audio/limpio.json`, la transcripción del 
   (medido con `silencedetect` sobre el audio limpio, no con los tiempos de la transcripción, que se desfasan), y si
   lleva fundido, el fundido entero (unos 0,18 s) cabe en ese silencio· si empieza mientras aún se habla, la escena
   siguiente aparece sobre la frase anterior. Donde no cabe, corte seco. El subtítulo se va cuando empieza el fundido.
-- Los objetos y textos que entran lo hacen en el segundo del plan, sacado de la transcripción.
+- Los objetos, los textos y los efectos que entran **se anclan al inicio real de su palabra en `audio/limpio.json`**,
+  buscándola por su texto. Nunca a un segundo del plan pasado de un audio a otro por regla de tres· si el audio se
+  volvió a cortar después del plan, esa cuenta se desfasa hasta medio segundo dentro de una frase, y se nota (el
+  usuario lo oye como *"no está sincronizado con lo que digo"*).
 - Las transiciones son las del estilo.
 - **Subtítulos** sincronizados palabra por palabra, con el tamaño, la altura, las palabras a la vez, el color y la letra
   de la skill, y con las correcciones del paso 1. Para agruparlos, en este orden·
@@ -159,21 +166,32 @@ Los tiempos de cada palabra salen de `audio/limpio.json`, la transcripción del 
   **escena por escena** mirando la imagen, no una altura fija para todo el reel. Y lo mismo el subtítulo· en la escena
   donde la cara cae a la altura del subtítulo (un personaje tumbado, un primer plano bajo), súbelo por encima de ella.
   Un número que entra con una escena se quita antes de que empiece la siguiente.
-- **Efectos de sonido, pegados a lo que pasa en pantalla**, nunca todos al final· un *whoosh* en cada cambio de escena
-  (que arranque 0,1 s antes del corte), un *pop* cuando entra un objeto o un número, *tics* si un número sube, y un
-  brillo o un golpe en el remate. Salen gratis y sin cuenta de la biblioteca que trae HyperFrames (21 efectos de
-  Pixabay, uso comercial libre)·
-  `npx hyperframes media-use resolve --type sfx --intent whoosh-short --local-only -p reel` (también `pop`,
-  `key-press`, `click`, `chime`, `sparkle`, `ping`, `impact-bass-1`, `riser`). Cada uno es un `<audio>` con su
-  `data-start` y un `data-volume` de 0,35 a 0,6, por debajo de la voz. ⚠️ Sin `--local-only`, si el equipo tiene sesión
-  de HeyGen, los saca de HeyGen y el que no la tiene no podrá repetirlo.
+- **Efectos de sonido, en dos capas**, como diga la sección *Sonido* de la skill del estilo·
+  1. **Los de la historia**, los de la columna *Qué suena* del plan. Son los que hacen que se parezca· un reel con solo
+     barridos y pops suena a plantilla aunque tenga los mismos efectos por segundo que la referencia. Cuándo entran·
+     **un golpe cae sobre su palabra** (±0,2 s) y **un sonido largo** (una alarma, olas, un chisporroteo) **empieza
+     medio segundo antes** y dura lo que la acción. Si la skill lo dice, **un golpe en el primer fotograma y otro en la
+     última frase**. De dónde salen· de la misma biblioteca que la música (si es Epidemic Sound con su conector, se
+     buscan por nombre, *"waves"*, *"coin drop"*, *"crowd laugh"*, y se bajan); si no hay, de los efectos de sonido
+     gratis de Pixabay, que el usuario baja con la lista de nombres que le das y deja en `reel/assets/`.
+  2. **Los adornos**, un *whoosh* en el cambio de escena (que arranque 0,1 s antes del corte), un *pop* cuando entra un
+     objeto o un número, *tics* si un número sube. Salen gratis de la biblioteca que trae HyperFrames (21 efectos de
+     Pixabay, uso comercial libre)·
+     `npx hyperframes media-use resolve --type sfx --intent whoosh-short --local-only -p reel` (también `pop`,
+     `key-press`, `click`, `chime`, `sparkle`, `ping`, `impact-bass-1`, `riser`). ⚠️ Sin `--local-only`, si el
+     equipo tiene sesión de HeyGen, los saca de HeyGen y el que no la tiene no podrá repetirlo.
+
+  Cada efecto es un `<audio>` con su `data-start` y su `data-volume`. **Un efecto no puede tapar una palabra**· los que
+  caen mientras se habla van por debajo de la voz (0,3 a 0,5), y los fuertes, en un hueco o en el remate. Corta los
+  largos con `data-duration` para que no se coman la escena siguiente.
 - **Música**· **pregúntale al usuario de dónde la saca**, una sola vez, y apunta su respuesta en la skill del estilo para
   no volver a preguntar. Cada uno tiene la suya· una biblioteca de pago con la que ya trabaja (Epidemic Sound, Artlist;
   si tienes su conector, la buscas y la bajas tú), una pista que ya tiene en la computadora, o una gratis de la
   Biblioteca de audio de YouTube o de la música de Pixabay que él baja y deja en la carpeta del reel (bajarla sola desde
   la terminal no funciona· Freesound y Openverse la bloquean). **Nunca la de las referencias.** Pídela con el carácter
-  que dice la skill del estilo (tipo, instrumentos, tempo). Va por debajo de la voz a lo que diga la skill, y baja cuando
-  habla. Sin música, el reel se entrega igual y se le dice.
+  que dice la skill del estilo (tipo, instrumentos, tempo). Va por debajo de la voz a los dB que diga la skill· mídelo
+  en el render con `python <sacar-estilo>/sonido.py reel/final.mp4 audio/limpio.json --salida reel/sonido`, que da la
+  misma medida que se sacó de las referencias, y ajusta el volumen si no cuadra. Sin música, el reel se entrega igual y se le dice.
 
 ```bash
 npx hyperframes check
